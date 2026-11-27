@@ -104,6 +104,18 @@ class FullRCMTrainingDataset(Dataset):
         self.max_cached_shards = max(1, int(max_cached_shards))
         self._shard_cache = OrderedDict()
 
+        # Preload all region shards before starting DataLoader workers.
+        shard_names = sorted({
+            loc["shard"] for loc in self.region_index.values()
+        })
+        self.max_cached_shards = len(shard_names)
+
+        print(f"[CACHE] Preloading {len(shard_names)} region shards...")
+        for shard_name in shard_names:
+            self._load_shard(shard_name)
+
+        print(f"[CACHE] Loaded {len(self._shard_cache)} shards into RAM.")
+
     def __len__(self):
         return len(self.base)
 
