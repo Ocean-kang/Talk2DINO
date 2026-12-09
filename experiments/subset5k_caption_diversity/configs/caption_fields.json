@@ -1,0 +1,7 @@
+{
+  "raw": "raw_captions",
+  "rich": "rich_captions",
+  "rich_weaken": "rich_weaken_captions",
+  "rich_diversity": "rich_diversity_captions",
+  "diversity": "diversity_captions"
+}
