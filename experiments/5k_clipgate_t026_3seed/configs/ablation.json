@@ -1,0 +1,44 @@
+{
+  "experiment": "5k_clipgate_t026_3seed",
+  "source_experiment": "experiments/5k_clip_gated_cocu_ecsd",
+  "source_run_tag": "clipgate_v1",
+  "output_run_tag": "t026_3seed",
+  "primary_pamr": 0,
+  "seeds": [123, 456, 789],
+  "train_seeds_default": [456, 789],
+  "eval_seeds_default": [456, 789],
+  "arms": [
+    "raw",
+    "ecsd",
+    "cocu_no_gate",
+    "clip_t022",
+    "clip_t024",
+    "clip_t026"
+  ],
+  "benchmarks": ["voc20", "context59", "coco_stuff", "ade20k"],
+  "dataset_files": [
+    "raw_train.pth",
+    "ecsd_train.pth",
+    "cocu_no_gate_train.pth",
+    "clip_t022_train.pth",
+    "clip_t024_train.pth",
+    "clip_t026_train.pth",
+    "raw_val.pth"
+  ],
+  "training": {
+    "config": "configs/vitb_mlp_infonce.yaml",
+    "feature_name": "disentangled_self_attn",
+    "text_features": "ann_feats",
+    "optimizer": "Adam",
+    "scheduler": "linear",
+    "warmup": 0,
+    "epochs": 100,
+    "save_best_model": false
+  },
+  "notes": [
+    "Seed 123 training and PAMR=0 evaluation already exist in the source experiment and are imported.",
+    "Only seeds 456 and 789 are trained/evaluated by default.",
+    "Threshold 0.18 and 0.20 remain exploratory and are excluded from this confirmatory ablation.",
+    "Threshold 0.22 and 0.24 are included as neighboring-threshold controls."
+  ]
+}
