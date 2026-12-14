@@ -1,0 +1,58 @@
+{
+  "dataset": {
+    "caption_field": "raw_captions",
+    "expected_images": 5000,
+    "captions_per_image": 5,
+    "validation_images": 500,
+    "split_seed": 123
+  },
+  "backbone": {
+    "name": "dinov2_vitb14_reg",
+    "image_size": 448,
+    "patch_size": 14,
+    "num_layers": 12,
+    "num_heads": 12,
+    "num_register_tokens": 4,
+    "embedding_dim": 768
+  },
+  "object_dino_discovery": {
+    "similarity": "L2-normalized self-similarity, logits multiplied by head_dim^-0.5, row-wise softmax",
+    "refinement_iterations": 1,
+    "num_clusters": 12,
+    "kmeans_random_state": 42,
+    "kmeans_n_init": 10,
+    "global_head_bank_size": 12,
+    "final_layer_head_bank_size": 6,
+    "discovery_split": "train only"
+  },
+  "region_pooling": {
+    "pooling_patch_tokens": "final-layer x_norm_patchtokens",
+    "pooling": "mean over patches of (normalized affinity weight * patch feature)",
+    "candidate_modes": [
+      "baseline",
+      "qkv_last",
+      "final_top6",
+      "distributed_q",
+      "distributed_k",
+      "distributed_v",
+      "distributed_qkv",
+      "hybrid"
+    ]
+  },
+  "training": {
+    "config": "configs/vitb_mlp_infonce.yaml",
+    "text_features": "ann_feats",
+    "optimizer": "Adam",
+    "learning_rate": 0.0001,
+    "epochs": 100,
+    "batch_size": 128,
+    "loss": "InfoNCE",
+    "initial_seeds": [123],
+    "formal_seeds": [123, 456, 789]
+  },
+  "evaluation": {
+    "benchmarks": ["voc20", "context59", "coco_stuff", "ade20k"],
+    "primary_pamr": 0,
+    "secondary_pamr": 1
+  }
+}

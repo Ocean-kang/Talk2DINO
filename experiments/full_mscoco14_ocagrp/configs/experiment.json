@@ -1,0 +1,58 @@
+{
+  "name": "full_mscoco14_raw_baseline_vs_ocagrp_hybrid",
+  "dataset": {
+    "name": "MSCOCO2014",
+    "train_images": 82783,
+    "train_captions": 413915,
+    "val_images": 40504,
+    "val_captions": 202520,
+    "captions_per_image": 5,
+    "caption_source": "original_raw_captions"
+  },
+  "backbone": {
+    "name": "dinov2_vitb14_reg",
+    "image_size": 448,
+    "patch_grid": [32, 32],
+    "patch_tokens": 1024,
+    "num_layers": 12,
+    "num_heads": 12,
+    "num_register_tokens": 4,
+    "embedding_dim": 768
+  },
+  "object_dino_discovery": {
+    "discovery_split": "train2014_only",
+    "default_discovery_images": 4500,
+    "discovery_seed": 123,
+    "num_clusters": 12,
+    "kmeans_random_state": 42,
+    "kmeans_n_init": 10,
+    "refinement_iterations": 1,
+    "global_head_bank_size": 12
+  },
+  "feature_design": {
+    "baseline_train": "disentangled_self_attn [12,768]",
+    "baseline_val": "avg_self_attn_out [768]",
+    "hybrid_train": "12 original CLS-AGRP + 12 Object-DINO QKV candidates [24,768]",
+    "hybrid_val": "12 recomputed CLS-AGRP + 12 Object-DINO QKV candidates [24,768]",
+    "pooling_tokens": "final-layer x_norm_patchtokens",
+    "stored_dtype": "float16"
+  },
+  "training": {
+    "config": "configs/vitb_mlp_infonce.yaml",
+    "clip_model": "ViT-B/16",
+    "text_features": "ann_feats",
+    "epochs": 100,
+    "batch_size": 128,
+    "learning_rate": 0.0001,
+    "optimizer": "Adam",
+    "scheduler": "linear",
+    "warmup": 0,
+    "loss": "InfoNCE",
+    "default_seed": 123,
+    "formal_seeds": [123, 42, 2026]
+  },
+  "evaluation": {
+    "benchmarks": ["voc20", "context59", "coco_stuff", "ade20k"],
+    "default_pamr": false
+  }
+}
