@@ -1,0 +1,21 @@
+# AFHS-Image selection hyperparameters. These are algorithmic constants,
+# not trainable parameters. Similarities are cosine scores in [-1, 1].
+selection:
+  captions_per_image: 5
+  num_heads: 12
+  softmax_temperature: 0.07
+  similarity_margin_delta: 0.05
+  ema_beta: 0.50
+  ema_iterations: 5
+  frequency_lambda: 0.025
+  frequency_threshold: 1.0
+  duplicate_mu: 0.02
+  duplicate_slots_per_head: 5
+
+experiment:
+  methods: [E0, E1, E2, E3, E4]
+  seeds: [123, 456, 789]
+  epochs: 100
+  raw_caption_field: raw_captions
+  head_feature_field: disentangled_self_attn
+  text_feature_field: ann_feats
