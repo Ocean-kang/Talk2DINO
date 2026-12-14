@@ -38,6 +38,22 @@ def main():
 
     def seeded_do_train(model, train_dataset, val_dataset, train_cfg, *a, **kw):
         kw["seed"] = args.seed
+        # OC_AGRP_FP32_VISUAL_FIX
+        class Float32VisualFeatureDataset:
+            def __init__(self, dataset):
+                self.dataset = dataset
+            def __len__(self):
+                return len(self.dataset)
+            def __getitem__(self, idx):
+                sample = dict(self.dataset[idx])
+                image = sample.get('image')
+                if hasattr(image, 'float'):
+                    sample['image'] = image.float()
+                return sample
+
+        train_dataset = Float32VisualFeatureDataset(train_dataset)
+        val_dataset = Float32VisualFeatureDataset(val_dataset)
+
         return original_do_train(model, train_dataset, val_dataset, train_cfg, *a, **kw)
 
     base_train.do_train = seeded_do_train

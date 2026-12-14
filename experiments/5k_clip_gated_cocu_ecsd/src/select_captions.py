@@ -24,6 +24,7 @@ from candidate_quality.semantic_role_classifier import content_tokens  # noqa: E
 from config_utils import load_config  # noqa: E402
 from selection_ablation.selection_methods_v3 import build_fact_weights, weighted_jaccard  # noqa: E402
 from utils.clip_embedding_cache import encode_texts_cached  # noqa: E402
+from embedding_utils import collect_embedding_texts, validate_embedding_coverage  # noqa: E402
 
 BASE_PIPELINE_PATH = ROOT / "experiments" / "5k_cocu_ecsd" / "pipeline.py"
 spec = importlib.util.spec_from_file_location("base_cocu_ecsd_pipeline", BASE_PIPELINE_PATH)
@@ -75,6 +76,13 @@ def set_utility(raw, chosen, pool, embeddings):
     )
     coverage = 0.6 * raw_coverage + 0.4 * cocu_coverage if cocu_weights else raw_coverage
 
+    missing = [c["text"] for c in chosen if c["text"] not in embeddings]
+    if missing:
+        examples = "\n".join("  - {!r}".format(x) for x in missing[:10])
+        raise RuntimeError(
+            "CLIP embedding missing for {} selected captions in set_utility. "
+            "First missing texts:\n{}".format(len(missing), examples)
+        )
     vectors = torch.stack([embeddings[c["text"]].float().reshape(-1) for c in chosen])
     similarities = torch.nn.functional.normalize(vectors, dim=-1) @ torch.nn.functional.normalize(vectors, dim=-1).T
     upper = similarities[torch.triu_indices(len(chosen), len(chosen), offset=1).unbind()]
@@ -218,14 +226,18 @@ def main():
             for candidate in pool:
                 if base.is_cocu(candidate):
                     candidate["clip_similarity"] = clip_by_concept[candidate["concept"]]
-            for candidate in pool:
-                text_set.add(candidate["text"])
+            # The baseline selector consumes raw_pool, while the augmented
+            # selector/metrics consume pool and eligible. Previously only pool
+            # was encoded, so a raw baseline caption absent from pool could
+            # trigger KeyError inside incremental_inject/set_utility.
+            text_set.update(collect_embedding_texts(raw, raw_pool, pool, eligible))
             per_image.append((image_id, raw, raw_pool, pool, eligible, candidates, accepted))
 
         # Reuse the repository's incremental CLIP text embedding cache. Raw ECSD
         # candidate strings and the newly proposed CoCu strings share one cache.
+        required_texts = sorted(text_set)
         vectors, cache_info = encode_texts_cached(
-            sorted(text_set),
+            required_texts,
             model_name="ViT-B/16",
             clip_cache_dir=args.clip_cache,
             embedding_cache_dir=args.embedding_cache,
@@ -233,7 +245,14 @@ def main():
             device=args.device,
             force_reencode=False,
         )
+        # Validate the cache result before the first image is selected. This
+        # also catches a cache/encoder returning a different set of keys.
+        validate_embedding_coverage(required_texts, vectors, context="CLIP encoder/cache output")
         embeddings = as_torch_embeddings(vectors)
+        validate_embedding_coverage(required_texts, embeddings, context="Torch embedding dictionary")
+        print("[CLIP] embedding coverage: {}/{} required texts".format(
+            len(required_texts), len(required_texts)
+        ))
 
         trace_path = output_dir / ("selection_trace_{}.jsonl".format(arm))
         pool_path = output_dir / ("candidate_pool_{}.jsonl".format(arm))

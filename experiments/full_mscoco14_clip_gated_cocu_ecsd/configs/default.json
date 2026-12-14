@@ -1,0 +1,53 @@
+{
+  "dataset": {
+    "name": "MSCOCO2014",
+    "train_split": "Train2014",
+    "val_split": "Val2014",
+    "expected_train_images": 82783,
+    "expected_val_images": 40504,
+    "captions_per_image": 5,
+    "raw_caption_field": "raw_captions",
+    "validation_caption_policy": "raw_only_shared"
+  },
+  "cocu": {
+    "backend": "clip",
+    "clip_model": "ViT-B/16",
+    "top_k_neighbors": 8,
+    "top_concepts_per_image": 20,
+    "exclude_self": true,
+    "gallery_policy": "exact_gallery_terms_observed_in_train_raw_captions_only"
+  },
+  "clip_reliability_gate": {
+    "prompt_template": "a photo of a {concept}",
+    "similarity": "cosine similarity of L2-normalized CLIP image/text features",
+    "thresholds": [0.18, 0.20, 0.22, 0.24, 0.26],
+    "manual_audit_images": 200,
+    "manual_audit_topk_per_image": 5
+  },
+  "ecsd": {
+    "config": "experiments/5k_ecsd_v3/configs/default.json",
+    "max_accepted_concepts_per_image": 10,
+    "default_max_selected_cocu_per_image": 2,
+    "injection_ablation_caps": [1, 2, 3],
+    "min_incremental_utility_gain": 0.0,
+    "raw_baseline_rollback": true
+  },
+  "talk2dino": {
+    "dino_model": "dinov2_vitb14_reg",
+    "dino_resolution": 448,
+    "clip_text_model": "ViT-B/16",
+    "train_config": "configs/vitb_mlp_infonce.yaml",
+    "train_feature": "disentangled_self_attn",
+    "val_feature": "avg_self_attn_out",
+    "seeds": [123, 456, 789],
+    "benchmarks": ["voc20", "context59", "coco_stuff", "ade20k"],
+    "main_pamr": 0
+  },
+  "head_activation": {
+    "num_heads": 12,
+    "sample_images": 50,
+    "captions_per_image": 5,
+    "default_sample_seed": 123,
+    "cross_evaluation": true
+  }
+}
